@@ -136,6 +136,7 @@ func (t *TpmDevicePlugin) scan() (deviceplugin.DeviceTree, error) {
 						nodes,
 						nil,
 						nil,
+						nil,
 						nil))
 			}
 		}
