@@ -1,35 +1,6 @@
-# k8s-tpm-device
+# M42 TPM Device Plugin chart
 
-Helm chart for k8s-tpm-device
+The chart deploys `oci.messier42.com/qhx/k8s-tpm-device:1.0.0` as a DaemonSet.
+The default Kubernetes resource remains `tpm.boxboat.io/tpmrm`.
 
-## Values
-
-| Key               | Type   | Default                  | Description                          |
-|-------------------|--------|--------------------------|--------------------------------------|
-| nameOverride      | string | `""`                     |                                      |
-| fullnameOverride  | string | `""`                     |                                      |
-| imagePullPolicy   | string | `IfNotPresent`           |                                      |
-| debug             | bool   | `false`                  | enables debug logging                |
-| image.registry    | string | `ghcr.io`                |                                      |
-| image.repository  | string | `boxboat/k8s-tpm-device` |                                      |
-| image.tag         | string | `master`                 |                                      |
-| device.namespace  | string | `tpm.boxboat.io`         | device namespace                     |
-| device.capacity   | int    | `1`                      | specifies the tpm capacity           |
-| priorityClassName | string | `""`                     |                                      |
-| securityContext   | object | `{}`                     | override the default securityContext |
-| resources         | object | `{}`                     |                                      |
-| tolerations       | object | `{}`                     |                                      |
-| extraVolumes      | list   | `[]`                     |                                      |
-| extraVolumeMounts | list   | `[]`                     |                                      |
-| extraContainers   | list   | `[]`                     |                                      |
-| initContainers    | list   | `[]`                     |                                      |
-
-## TPM Device Usage
-
-Add this resource limit to grant the desired container access to `/dev/tpmrm0`
-
-```yaml
-resources:
-  limits:
-    tpm.boxboat.io/tpmrm: '1'
-```
+See the [installation and values reference](https://github.com/messier-42/k8s-tpm-device/blob/main/doc/usage.md).

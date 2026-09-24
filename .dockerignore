@@ -1,0 +1,9 @@
+.git
+.github
+.idea
+bin
+build
+release
+doc
+chart
+README.md

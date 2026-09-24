@@ -30,7 +30,7 @@ spec:
       {{- end }}
       containers:
         - name: tpm-device-plugin
-          image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           securityContext:
           {{- if .Values.securityContext }}
