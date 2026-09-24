@@ -1,0 +1,95 @@
+name: Release
+run-name: Release ${{ inputs.target_version }} from ${{ inputs.source_ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: 'M42 release tag (v1.0.0 or v1.0.0-rc.1)'
+        required: true
+        type: string
+      source_ref:
+        description: 'Commit SHA on master to release'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Releases cannot race one another or cancel an in-progress publication.
+concurrency:
+  group: m42-tpm-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'messier-42/k8s-tpm-device' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    outputs:
+      revision: ${{ steps.source.outputs.revision }}
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release source and version
+        id: source
+        env:
+          TARGET_VERSION: ${{ inputs.target_version }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          version="$(python3 scripts/release.py version "$TARGET_VERSION")"
+          revision="$(git rev-parse --verify --end-of-options "$SOURCE_REF^{commit}")"
+          git merge-base --is-ancestor "$revision" origin/master
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+    with:
+      source_sha: ${{ needs.prepare.outputs.revision }}
+      version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
+          path: artifacts
+      - uses: regclient/actions/regctl-installer@39bf30ced4be9d147faaabbde2682e9725fb8bd1
+        with:
+          release: v0.11.6
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.22.0
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v2.6.3
+      - name: Authenticate registry clients
+        env:
+          OCI_PASSWORD: ${{ secrets.OCI_GHA_RELENG_PASSWORD }}
+        run: |
+          test -n "$OCI_PASSWORD" || { echo 'Configure OCI_GHA_RELENG_PASSWORD for this repository or release environment.' >&2; exit 1; }
+          printf '%s' "$OCI_PASSWORD" | regctl registry login oci.messier42.com -u gha-releng --pass-stdin
+          printf '%s' "$OCI_PASSWORD" | helm registry login oci.messier42.com -u gha-releng --password-stdin
+          printf '%s' "$OCI_PASSWORD" | cosign login oci.messier42.com -u gha-releng --password-stdin
+      - name: Publish tested artifacts and create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_VERSION: ${{ inputs.target_version }}
+          REVISION: ${{ needs.prepare.outputs.revision }}
+        run: python3 scripts/release.py publish "$TARGET_VERSION" "$REVISION" artifacts

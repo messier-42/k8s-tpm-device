@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $# != 2 ]]; then
+  echo "Usage: $0 vMAJOR.MINOR.PATCH SOURCE_REF" >&2
+  exit 1
+fi
+python3 scripts/release.py version "$1" >/dev/null
+revision="$(git rev-parse --verify --end-of-options "$2^{commit}")"
+# The workflow resolves/checks the source again and builds that immutable SHA.
+gh workflow run release.yml --repo messier-42/k8s-tpm-device --ref master \
+  -f "target_version=$1" -f "source_ref=$revision"
+echo "Requested $1 from $revision; inspect gh run list --workflow release.yml."
