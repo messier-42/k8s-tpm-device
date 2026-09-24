@@ -1,0 +1,92 @@
+name: Build and test
+
+on:
+  push:
+    branches: [master, m42-release]
+  pull_request:
+  workflow_call:
+    inputs:
+      source_sha:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ inputs.version || '0.0.0-dev' }}
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.1'
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.22.0
+      - uses: anchore/sbom-action/download-syft@e11c554f704a0b820cbf8c51673f6945e0731532 # v0.20.0
+        with:
+          syft-version: v1.52.0
+      - name: Test
+        run: |
+          make test
+          python3 -m unittest discover -s scripts/tests -v
+      - name: Build OCI archive
+        run: make docker-build VERSION="$VERSION" REVISION="$(git rev-parse HEAD)"
+      - name: Smoke-test both images from the archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes skopeo
+          for arch in amd64 arm64; do
+            skopeo copy --override-os linux --override-arch "$arch" \
+              oci-archive:build/k8s-tpm-device.oci "docker-daemon:m42-tpm-test:$arch"
+            actual="$(docker run --rm --platform "linux/$arch" "m42-tpm-test:$arch" --version)"
+            test "$actual" = "k8s-tpm-device version $VERSION"
+            docker run --rm --platform "linux/$arch" "m42-tpm-test:$arch" run --help > build/help.txt
+            grep -q -- '--namespace' build/help.txt
+            grep -q -- '--capacity' build/help.txt
+          done
+      - name: Package and verify chart
+        run: |
+          helm lint chart/k8s-tpm-device
+          helm package chart/k8s-tpm-device --version "$VERSION" --app-version "$VERSION" --destination build
+          helm template tpm "build/k8s-tpm-device-$VERSION.tgz" > build/chart.yaml
+          grep -Fq "oci.messier42.com/qhx/k8s-tpm-device:$VERSION" build/chart.yaml
+      - name: Record release artifacts
+        run: |
+          for arch in amd64 arm64; do
+            syft "docker:m42-tpm-test:$arch" -o "spdx-json=build/sbom-$arch.spdx.json"
+          done
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          Path('build/release.json').write_text(json.dumps({
+              'version': os.environ['VERSION'],
+              'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+          }, indent=2) + '\n')
+          PY
+          cd build
+          sha256sum k8s-tpm-device.oci "k8s-tpm-device-$VERSION.tgz" sbom-*.spdx.json release.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-artifacts
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            build/k8s-tpm-device.oci
+            build/k8s-tpm-device-*.tgz
+            build/sbom-*.spdx.json
+            build/release.json
+            build/SHA256SUMS
