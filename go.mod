@@ -1,4 +1,4 @@
-module github.com/boxboat/k8s-tpm-device
+module github.com/messier-42/k8s-tpm-device
 
 go 1.20
 

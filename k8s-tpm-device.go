@@ -14,7 +14,7 @@
 
 package main
 
-import "github.com/boxboat/k8s-tpm-device/cmd"
+import "github.com/messier-42/k8s-tpm-device/cmd"
 
 var Version = "undefined"
 

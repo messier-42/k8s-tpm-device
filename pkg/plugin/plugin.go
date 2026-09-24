@@ -21,7 +21,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/boxboat/k8s-tpm-device/pkg/common"
+	"github.com/messier-42/k8s-tpm-device/pkg/common"
 	"github.com/intel/intel-device-plugins-for-kubernetes/pkg/deviceplugin"
 	"github.com/pkg/errors"
 	"k8s.io/kubelet/pkg/apis/deviceplugin/v1beta1"

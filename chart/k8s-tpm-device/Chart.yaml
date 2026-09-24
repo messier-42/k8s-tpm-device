@@ -1,4 +1,9 @@
 apiVersion: v2
 name: k8s-tpm-device
-description: installs the k8s-tpm-device
-version: 0.2.0
+description: M42 TPM Device Plugin for Kubernetes
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://github.com/messier-42/k8s-tpm-device
+sources:
+  - https://github.com/messier-42/k8s-tpm-device

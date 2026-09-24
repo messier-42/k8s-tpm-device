@@ -6,9 +6,10 @@ imagePullSecrets: {}
 debug: false
 
 image:
-  registry: ghcr.io
-  repository: boxboat/k8s-tpm-device
-  tag: master
+  registry: oci.messier42.com
+  repository: qhx/k8s-tpm-device
+  # Defaults to the chart appVersion; override to select another image.
+  tag: ""
 
 device:
   namespace: tpm.boxboat.io

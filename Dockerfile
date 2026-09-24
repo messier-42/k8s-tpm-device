@@ -1,22 +1,23 @@
-ARG VERSION=master
-ARG GO_VERSION=1.20.4
-
-FROM --platform=${BUILDPLATFORM} golang:${GO_VERSION}-alpine as build
-
-RUN apk --no-cache add make ca-certificates
+FROM --platform=${BUILDPLATFORM} oci.messier42.com/go:1.27.1-pq1@sha256:2585a9b2f73b17a5d8b1e094fd64ac5cf31635280dd46b99f7f0af025a42a7b6 AS build
 WORKDIR /src
-COPY go.mod go.sum /src/
+ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local
+COPY go.mod go.sum ./
 RUN go mod download
-COPY . /src/
+COPY . .
 ARG TARGETOS
 ARG TARGETARCH
-ARG VERSION
-RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} VERSION=${VERSION} make docker-build
-ENTRYPOINT ["/src/bin/k8s-tpm-device"]
+ARG VERSION=develop
+RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
+    -trimpath -buildvcs=false -ldflags="-w -s -X main.Version=${VERSION}" \
+    -o /k8s-tpm-device .
 
-FROM --platform=${TARGETPLATFORM} gcr.io/distroless/static as release
-
-COPY --from=build /etc/passwd /etc/group /etc/
-COPY --from=build /src/bin/k8s-tpm-device /bin/k8s-tpm-device
-
+FROM scratch AS release
+ARG VERSION=develop
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="M42 TPM Device Plugin" \
+      org.opencontainers.image.source="https://github.com/messier-42/k8s-tpm-device" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.licenses="Apache-2.0"
+COPY --from=build /k8s-tpm-device /bin/k8s-tpm-device
 ENTRYPOINT ["/bin/k8s-tpm-device"]
