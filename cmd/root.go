@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/boxboat/k8s-tpm-device/pkg/common"
+	"github.com/messier-42/k8s-tpm-device/pkg/common"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/spf13/cobra"
@@ -46,8 +46,8 @@ func rootCmdPersistentPreRunE(cmd *cobra.Command, args []string) error {
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
 	Use:               "k8s-tpm-device",
-	Short:             "K8s TPM Device Plugin",
-	Long:              `K8s Trusted Platform Module Device Plugin`,
+	Short:             "M42 TPM Device Plugin",
+	Long:              `M42 TPM Device Plugin provides Kubernetes access to Trusted Platform Module resource managers.`,
 	PersistentPreRunE: rootCmdPersistentPreRunE,
 }
 

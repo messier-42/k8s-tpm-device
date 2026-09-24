@@ -1,21 +1,11 @@
-# k8s-tpm-device
-Kubernetes [device plugin](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/) 
-based on [intel-device-plugin-for-kubernetes](https://github.com/intel/intel-device-plugins-for-kubernetes)
+# M42 TPM Device Plugin
 
-## About
-The device plugin runs as a `DaemonSet` to register a TPM with the kubelet.
+A Kubernetes device plugin that exposes TPM resource managers to pods. This is
+an independently maintained fork of [BoxBoat k8s-tpm-device](https://github.com/boxboat/k8s-tpm-device),
+based on Intel's Kubernetes device plugin framework and licensed under Apache 2.0.
 
-## Usage
-To install
-```shell
-helm repo add k8s-tpm-device https://boxboat.github.io/k8s-tpm-device/chart
-helm repo update
-helm upgrade install k8s-tpm-device --namespace tpm-device --create-namespace k8s-tpm-device/k8s-tpm-device 
-```
+The executable and Helm chart remain `k8s-tpm-device`. The default Kubernetes
+resource remains `tpm.boxboat.io/tpmrm` for compatibility.
 
-Add this resource limit to grant the desired container access to `/dev/tpmrm0` 
-```yaml
-resources:
-  limits:
-    tpm.boxboat.io/tpmrm: '1'
-```
+See [installation and usage](doc/usage.md), [local builds](doc/building.md),
+and [release automation](doc/releasing.md).

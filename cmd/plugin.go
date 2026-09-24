@@ -19,8 +19,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/boxboat/k8s-tpm-device/pkg/common"
-	"github.com/boxboat/k8s-tpm-device/pkg/plugin"
+	"github.com/messier-42/k8s-tpm-device/pkg/common"
+	"github.com/messier-42/k8s-tpm-device/pkg/plugin"
 	"github.com/intel/intel-device-plugins-for-kubernetes/pkg/deviceplugin"
 	"github.com/spf13/cobra"
 )
