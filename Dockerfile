@@ -1,4 +1,4 @@
-FROM --platform=${BUILDPLATFORM} oci.messier42.com/go:1.27.1-pq1@sha256:2585a9b2f73b17a5d8b1e094fd64ac5cf31635280dd46b99f7f0af025a42a7b6 AS build
+FROM --platform=${BUILDPLATFORM} oci.messier42.com/go:1.27.4-pq1 AS build
 WORKDIR /src
 ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local
 COPY go.mod go.sum ./
